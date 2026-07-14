@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Parameter Gamma (γ) Gerhana Matahari</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        canvas {
+            background-color: #050b14;
+            border-radius: 50%;
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.1);
+            margin: 15px 0;
+        }
+        .slider-container {
+            margin: 20px 0;
+        }
+        input[type=range] {
+            width: 80%;
+            cursor: pointer;
+        }
+        .info-box {
+            background: #eef2f7;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: left;
+            font-size: 0.95em;
+        }
+        .val-display {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .status {
+            font-weight: bold;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Simulasi Parameter Gamma (&gamma;)</h2>
+    <p>Geser <em>slider</em> untuk melihat posisi bayangan Bulan terhadap Bumi!</p>
+    
+    <canvas id="simCanvas" width="300" height="300"></canvas>
+    
+    <div class="slider-container">
+        <label for="gammaSlider">Nilai Gamma (&gamma;): </label><br>
+        <input type="range" id="gammaSlider" min="-1.5" max="1.5" step="0.05" value="0.35">
+        <div class="val-display">&gamma; = <span id="gammaVal">0.35</span></div>
+    </div>
+
+    <div class="info-box">
+        <div><strong>Belahan Bumi:</strong> <span id="hemisphere" class="status">-</span></div>
+        <div><strong>Jenis Gerhana:</strong> <span id="eclipseType" class="status">-</span></div>
+        <hr style="border: 0; border-top: 1px solid #ccc; margin: 10px 0;">
+        <small id="explanation">Penjelasan akan muncul di sini.</small>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('gammaSlider');
+    const gammaVal = document.getElementById('gammaVal');
+    const hemisphereEl = document.getElementById('hemisphere');
+    const eclipseTypeEl = document.getElementById('eclipseType');
+    const explanationEl = document.getElementById('explanation');
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const earthRadius = 100; // 1 unit Gamma = 100px
+
+    function draw(gamma) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Gambar Bumi
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, earthRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#1a5276'; // Warna biru Bumi
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#5499c7';
+        ctx.stroke();
+
+        // 2. Gambar Garis Ekuator (Gamma = 0)
+        ctx.beginPath();
+        ctx.setLineDash([5, 5]);
+        ctx.moveTo(centerX - earthRadius, centerY);
+        ctx.lineTo(centerX + earthRadius, centerY);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label Kutub & Ekuator
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.font = '12px Arial';
+        ctx.fillText("Kutub Utara", centerX - 30, centerY - earthRadius + 15);
+        ctx.fillText("Kutub Selatan", centerX - 35, centerY + earthRadius - 5);
+        ctx.fillText("Ekuator", centerX + earthRadius - 50, centerY - 5);
+
+        // 3. Hitung Posisi Bayangan Bulan (Y)
+        // Perhatikan: Pada sistem koordinat Canvas, nilai Y ke bawah adalah positif. 
+        // Maka untuk Gamma positif (ke utara/atas), kita harus mengurangi centerY.
+        const shadowY = centerY - (gamma * earthRadius);
+
+        // 4. Gambar Sumbu Bayangan Bulan (Garis Merah/Kuning)
+        ctx.beginPath();
+        ctx.moveTo(0, shadowY);
+        ctx.lineTo(canvas.width, shadowY);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#f39c12'; // Warna sinar/bayangan
+        ctx.stroke();
+
+        // Titik pusat bayangan
+        ctx.beginPath();
+        ctx.arc(centerX, shadowY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#e74c3c';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        updateInfo(gamma);
+    }
+
+    function updateInfo(gamma) {
+        gammaVal.textContent = gamma > 0 ? `+${gamma}` : gamma;
+
+        // Tentukan Belahan Bumi
+        if (gamma > 0) {
+            hemisphereEl.textContent = "Belahan Bumi Utara (BBU)";
+            hemisphereEl.style.color = "#2980b9";
+        } else if (gamma < 0) {
+            hemisphereEl.textContent = "Belahan Bumi Selatan (BBS)";
+            hemisphereEl.style.color = "#27ae60";
+        } else {
+            hemisphereEl.textContent = "Tepat di Ekuator";
+            hemisphereEl.style.color = "#8e44ad";
+        }
+
+        // Tentukan Jenis Gerhana
+        const absGamma = Math.abs(gamma);
+        if (absGamma <= 0.99) {
+            eclipseTypeEl.textContent = "Gerhana Sentral (Total / Cincin)";
+            eclipseTypeEl.style.color = "#d35400";
+            explanationEl.textContent = `Sumbu bayangan Bulan tepat mengenai permukaan Bumi. Karena bernilai ${gamma >= 0 ? 'positif' : 'negatif'}, jalur gerhana melintas di wilayah ${gamma >= 0 ? 'Utara' : 'Selatan'} (Seperti soal 8 Apr / 2 Okt 2024).`;
+        } else if (absGamma > 0.99 && absGamma <= 1.5) {
+            eclipseTypeEl.textContent = "Gerhana Sebagian (Parsial)";
+            eclipseTypeEl.style.color = "#7f8c8d";
+            explanationEl.textContent = "Sumbu bayangan Bulan meleset (tidak mengenai fisik Bumi), tetapi wilayah kutub masih terkena bagian penumbra (bayangan kabur) sehingga terjadi gerhana sebagian.";
+        } else {
+            eclipseTypeEl.textContent = "Tidak Ada Gerhana";
+            eclipseTypeEl.style.color = "#c0392b";
+            explanationEl.textContent = "Bayangan Bulan sepenuhnya meleset dan tidak mengenai Bumi sama sekali.";
+        }
+    }
+
+    slider.addEventListener('input', (e) => {
+        draw(parseFloat(e.target.value));
+    });
+
+    // Gambar posisi awal (mirip gerhana 8 April 2024)
+    draw(parseFloat(slider.value));
+</script>
+
+</body>
+</html>
